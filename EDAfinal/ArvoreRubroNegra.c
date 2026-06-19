@@ -41,32 +41,40 @@ void rotacaoEsquerda (NO** ptraiz, NO* x) {
     x->filhoDir = aux->filhoEsq;
 
 //        x             aux = x.dir                   x.dir = dir.esq   
-//      /   \               x      aux                 x          aux  
-//   esq    dir           /   \   /                   / \        /    
-//                     esq     dir                 esq   \    dir    
-// rascunho           / \       / \                       \  /   \         
-//                           d.e   d.d                     d.e   d.d      
+//      /   \               x   aux                    x       aux  
+//   esq    dir           /   \ ||                    / \       ||      
+//                     esq     dir                 esq   \     dir    
+// rascunho           / \      / \                        \   /   \         
+//                          d.e   d.d                      d.e   d.d      
 
-    if (aux->filhoEsq != NIL) {
+//  aux AGORA EH O FILHO DIREITO DE x
+    if (aux->filhoEsq != NIL) { // SE O FILHO ESQUERDO DE aux (DIREITO DE x) FOR VALIDO
+        // VAI RECEBER O x COMO PAI
         aux->filhoEsq->pai = x;
     }
 
+    // O FILHO DIREITO DE x RECEBE O SEU AVO (PAI DE x) COMO SEU PAI
     aux->pai = x->pai;
 
-    if (x->pai == NIL) {
+    if (x->pai == NIL) { // SE O PAI DE x FOR NULO, x EH RAIZ
+        // ENTAO aux SE TORNA RAIZ
         *ptraiz = aux;
-    } else if (x == x->pai->filhoEsq) {
+    } else if (x == x->pai->filhoEsq) { // SE x FOR FILHO ESQUERDO
+        // ENTAO aux FICARA NESSA MESMA POSISAO DO x
         x->pai->filhoEsq = aux;
-    } else {
+    } else { // SE x FOR FILHO DIREITO
+        // aux VIRA FILHO DIREITO DO PAI DE x
         x->pai->filhoDir = aux;
     }
 
+    // O aux (QUE ERA FILHO DIREITO DE x) RECEBE O x COMO FILHO ESQUERDO
     aux->filhoEsq = x;
+    // E x (QUE ERA PAI DO aux) RECEBE aux COMO PAI
     x->pai = aux;
 
 }
 
-
+// ANALOGA A ROTACAO ESQUERDA 
 void rotacaoDireita (NO** ptraiz, NO* x) {
     NO* aux = x->filhoEsq;
     x->filhoEsq = aux->filhoDir;
@@ -93,6 +101,7 @@ void rotacaoDireita (NO** ptraiz, NO* x) {
 
 void corrigirInsercao (NO** ptraiz, NO* x) {
     while (x->pai->cor == R) {
+        // PAI de x EH FILHO ESQUERDO DO AVO
         if(x->pai == x->pai->pai->filhoEsq) {
             NO* tio = x->pai->pai->filhoDir;
 
@@ -104,7 +113,7 @@ void corrigirInsercao (NO** ptraiz, NO* x) {
                 x = x->pai->pai;      // SOBE O FOCO PARA O AVO
             } else {    // CASOS 2 E 3: TIO EH PRETO
 
-                // CASO 2 (ZIGUE-ZAGUE): X EH FILHO DA DIREITA
+                // CASO 2 (ZIGUE-ZAGUE): X EH FILHO DIREITO
                 if (x == x->pai->filhoDir) {
                     x = x->pai;
                     rotacaoEsquerda(ptraiz, x);
@@ -116,53 +125,68 @@ void corrigirInsercao (NO** ptraiz, NO* x) {
                 rotacaoDireita(ptraiz, x->pai->pai);
 
             }
-        } else {    // CASO SIMETRICO: PAI EH FILHO DIREITO DO AVO
+        } else {    // CASO SIMETRICO: PAI de x EH FILHO DIREITO DO AVO
             NO* tio = x->pai->pai->filhoEsq;
-            
+
+            // O TIO TAMBEM EH VERMELHO
             if (tio->cor == R) {
                 x->pai->cor = N;
                 tio->cor = N;
                 x->pai->pai->cor = R;
                 x = x->pai->pai;
             } else {
+                // ZIGUE-ZAGUE: X EH FILHO ESQUERDO
                 if (x == x->pai->filhoEsq) {
                     x = x->pai;
                     rotacaoDireita(ptraiz, x);
                 }
+
+                // LINHA RETA: AJUSTA CORES E ROTACIONA O AVO
                 x->pai->cor = N;
                 x->pai->pai->cor = R;
                 rotacaoEsquerda(ptraiz, x->pai->pai);
             }
         }
     }
-    (*ptraiz)->cor = N;     // REGRA 1 DA ARN: RAIZ PRETA
+    // PARA GARANTIR A REGRA 1 DA RN: RAIZ PRETA
+    (*ptraiz)->cor = N;
 }
 
 
 void inserirARN(NO** ptraiz, int chave) {
     NO* novo = criarNovoNO(chave);
-    NO* y = NIL;
+    NO* aux = NIL;
     NO* pt = *ptraiz;
     
+    // PERCORRE A ARVORE ATE UM NO EXTERNO
     while (pt != NIL) {
-        y = pt;
+        // SE A ARVORE NAO FOR VAZIA OU pt AINDA NAO FOR NULO, aux RECEBE O NO DE pt
+        aux = pt;
+        // E pt VAI PARA O NO SEGUINTE, DE ACORDO COM O VALOR DA CHAVE
         if (novo->chave < pt->chave){
+            // VAI PARA O FILHO ESQUERDO DE aux
             pt = pt->filhoEsq;
         } else {
+            // VAI PARA O FILHO DIREITO DE aux
             pt = pt->filhoDir;
         }
     }
     
-    novo->pai = y;
+    // aux DEVE PARAR EM UM NO ANTES DO NULO, ENTAO O novo SERA INSERIDO DEPOIS DELE, E O NO DE aux SERA O PAI DO novo
+    novo->pai = aux;
 
-    if (y == NIL) {
+    if (aux == NIL) {
+        // SE A ARVORE ESTIVER VAZIA, novo SERA A RAIZ
         *ptraiz = novo;
-    } else if (novo->chave < y->chave) {
-        y->filhoEsq = novo;
+    } else if (novo->chave < aux->chave) {
+        // SE EXISTIR OUTROS NOS, novo SERA FILHO ESQUERDO SE FOR MENOR QUE aux
+        aux->filhoEsq = novo;
     } else {
-        y->filhoDir = novo;
+        // OU FILHO DIREITO, SE FOR MAIOR
+        aux->filhoDir = novo;
     }
     
+    // NOVOS SAO INSERIDOS NO FINAL COMO FOLHAS, ENTAO SEMPRE EH NECESSARIA A CORRECAO PARA ATENDER AS REGRAS DA RN
     corrigirInsercao(ptraiz, novo);
 }
 
@@ -215,7 +239,7 @@ int main () {
     inserirARN(&ptraiz, 25);
 
     printf("\n =========== RUBRO-NEGRA =========== \n");
-    printf(" Legenda: P=Preto   V=Vermelho \n");
+    printf(" Legenda: P=Preto   V=Vermelho \n\n");
     imprimirRN(ptraiz, 0);
 
     inserirARN(&ptraiz, 55);
